@@ -119,4 +119,10 @@ public class ListingController {
     {
         return ResponseEntity.ok(listingService.getListing(id));
     }
+
+    @GetMapping("/my-listings")
+    public ResponseEntity<List<ListingSummaryResponse>> getMyListings() {
+
+        return ResponseEntity.ok(listingService.getMyListings());
+    }
 }

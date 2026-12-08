@@ -535,4 +535,34 @@ public class ListingService {
     }
 
 
+    public List<ListingSummaryResponse> getMyListings() {
+
+        UUID hostId = currentUserFacade.getCurrentUserId();
+
+        List<Listing> listings = listingRepository
+                .findAllByHostIdOrderByUpdatedAtDesc(hostId);
+
+        return listings.stream().map(listing -> {
+
+            String coverImageUrl = listingImageRepository
+                    .findFirstByListingIdOrderBySortOrderAsc(listing.getId())
+                    .map(ListingImage::getUrl)
+                    .orElse(null);
+
+            BigDecimal nightlyPrice = listingPricingRepository
+                    .findByListingId(listing.getId())
+                    .map(ListingPricing::getNightlyPrice)
+                    .orElse(null);
+
+            return new ListingSummaryResponse(
+                    listing.getId(),
+                    listing.getTitle(),
+                    listing.getStatus().name(),
+                    coverImageUrl,
+                    nightlyPrice,
+                    listing.getUpdatedAt()
+            );
+
+        }).toList();
+    }
 }

@@ -18,5 +18,9 @@ public interface ListingImageRepository
             Long listingId
     );
 
+    Optional<ListingImage> findFirstByListingIdOrderBySortOrderAsc(
+            Long listingId
+    );
+
 
 }
