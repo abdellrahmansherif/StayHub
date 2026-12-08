@@ -22,5 +22,5 @@ public interface ListingImageRepository
             Long listingId
     );
 
-
+    boolean existsByListingId(Long listingId);
 }

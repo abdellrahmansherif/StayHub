@@ -8,4 +8,6 @@ import java.util.Optional;
 
 public interface ListingLocationRepository extends JpaRepository< ListingLocation,Long> {
     Optional<ListingLocation> findByListingId(long listingId);
+
+    boolean existsByListingId(Long listingId);
 }

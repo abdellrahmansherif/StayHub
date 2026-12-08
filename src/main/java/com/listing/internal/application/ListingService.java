@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -565,4 +566,102 @@ public class ListingService {
 
         }).toList();
     }
+
+
+    public SubmitListingResponse submitListing(Long id) {
+
+        UUID hostId = currentUserFacade.getCurrentUserId();
+
+        Listing listing = listingRepository.findById(id)
+                .orElseThrow(() -> new ListingNotFoundException(id));
+
+        // 1. Check ownership
+        if (!hostId.equals(listing.getHostId())) {
+            throw new ListingOwnershipException();
+        }
+
+        // 2. Check listing status
+        if (listing.getStatus() != ListingStatus.DRAFT
+                && listing.getStatus() != ListingStatus.NEEDS_CHANGES) {
+
+            throw new InvalidListingStatusException();
+        }
+
+        // 3. Validate required information
+        List<String> missing = validateRequiredInformation(listing);
+
+        if (!missing.isEmpty()) {
+            throw new IncompleteListingException(missing);
+        }
+
+        // 4. Update listing status
+        Instant submittedAt = Instant.now();
+
+        listing.setStatus(ListingStatus.PENDING_REVIEW);
+
+        listing.setSubmittedAt(
+                LocalDateTime.ofInstant(submittedAt, ZoneOffset.UTC)
+        );
+
+        // 5. Save listing
+        listingRepository.save(listing);
+
+        // 6. Return response
+        return new SubmitListingResponse(
+                listing.getId(),
+                listing.getStatus().name(),
+                submittedAt
+        );
+    }
+    private List<String> validateRequiredInformation(Listing listing) {
+
+        List<String> missing = new ArrayList<>();
+
+        Long listingId = listing.getId();
+
+        if (listing.getTitle() == null
+                || listing.getTitle().isBlank()) {
+            missing.add("title");
+        }
+
+        if (listing.getDescription() == null
+                || listing.getDescription().isBlank()) {
+            missing.add("description");
+        }
+
+        if (listing.getCategory() == null) {
+            missing.add("category");
+        }
+
+        if (listing.getMaxGuests() == null) {
+            missing.add("maxGuests");
+        }
+
+        if (listing.getBedrooms() == null) {
+            missing.add("bedrooms");
+        }
+
+        if (listing.getBeds() == null) {
+            missing.add("beds");
+        }
+
+        if (listing.getBathrooms() == null) {
+            missing.add("bathrooms");
+        }
+
+        if (!listingLocationRepository.existsByListingId(listingId)) {
+            missing.add("location");
+        }
+
+        if (!listingImageRepository.existsByListingId(listingId)) {
+            missing.add("photos");
+        }
+
+        if (!listingPricingRepository.existsByListingId(listingId)) {
+            missing.add("pricing");
+        }
+
+        return missing;
+    }
+
 }
