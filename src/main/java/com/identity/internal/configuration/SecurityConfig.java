@@ -29,6 +29,8 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.util.List;
 
+import org.springframework.http.HttpMethod;
+
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
@@ -38,86 +40,71 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-
     @Bean
     public KeyPair keyPair() throws NoSuchAlgorithmException {
 
-        KeyPairGenerator generator =
-                KeyPairGenerator.getInstance("RSA");
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
 
         generator.initialize(2048);
 
         return generator.generateKeyPair();
     }
 
-
     @Bean
     public JwtEncoder jwtEncoder(KeyPair keyPair) {
 
-        RSAPublicKey publicKey =
-                (RSAPublicKey) keyPair.getPublic();
+        RSAPublicKey publicKey = (RSAPublicKey) keyPair.getPublic();
 
-        RSAPrivateKey privateKey =
-                (RSAPrivateKey) keyPair.getPrivate();
+        RSAPrivateKey privateKey = (RSAPrivateKey) keyPair.getPrivate();
 
         return NimbusJwtEncoder
                 .withKeyPair(publicKey, privateKey)
                 .build();
     }
 
-
     @Bean
     public JwtDecoder jwtDecoder(KeyPair keyPair) {
 
-        RSAPublicKey publicKey =
-                (RSAPublicKey) keyPair.getPublic();
+        RSAPublicKey publicKey = (RSAPublicKey) keyPair.getPublic();
 
         return NimbusJwtDecoder
                 .withPublicKey(publicKey)
                 .build();
     }
 
-
     @Bean
     public AuthenticationProvider authenticationProvider(
             UserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder
-    ) {
+            PasswordEncoder passwordEncoder) {
 
-        DaoAuthenticationProvider provider =
-                new DaoAuthenticationProvider(userDetailsService);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
 
         provider.setPasswordEncoder(passwordEncoder);
 
         return provider;
     }
 
-
     @Bean
     public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration configuration
-    ) throws Exception {
+            AuthenticationConfiguration configuration) throws Exception {
 
         return configuration.getAuthenticationManager();
     }
 
-
     // =========================================================
     // JWT ROLE -> SPRING AUTHORITY
     // CUSTOMER -> ROLE_CUSTOMER
-    // ADMIN    -> ROLE_ADMIN
+    // ADMIN -> ROLE_ADMIN
     // =========================================================
 
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
 
-        JwtAuthenticationConverter converter =
-                new JwtAuthenticationConverter();
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
 
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
 
-            String role =
-                    jwt.getClaimAsString("role");
+            String role = jwt.getClaimAsString("role");
 
             if (role == null || role.isBlank()) {
                 return List.of();
@@ -125,54 +112,39 @@ public class SecurityConfig {
 
             return List.of(
                     new SimpleGrantedAuthority(
-                            "ROLE_" + role
-                    )
-            );
+                            "ROLE_" + role));
         });
 
         return converter;
     }
 
-
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            JwtAuthenticationConverter jwtAuthenticationConverter
-    ) throws Exception {
+            JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
 
                 .cors(Customizer.withDefaults())
 
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS
-                        )
-                )
+                .sessionManagement(session -> session.sessionCreationPolicy(
+                        SessionCreationPolicy.STATELESS))
 
                 .authorizeHttpRequests(auth -> auth
-
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
                                 "/auth/register",
-                                "/auth/login"
-                        )
+                                "/auth/login")
                         .permitAll()
 
                         .anyRequest()
-                        .authenticated()
-                )
-
-                .oauth2ResourceServer(oauth2 ->
-                        oauth2.jwt(jwt ->
-                                jwt.jwtAuthenticationConverter(
-                                        jwtAuthenticationConverter
-                                )
-                        )
-                );
+                        .authenticated())
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(
+                        jwtAuthenticationConverter)));
 
         return http.build();
     }
