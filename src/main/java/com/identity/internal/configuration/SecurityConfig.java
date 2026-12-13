@@ -141,6 +141,12 @@ public class SecurityConfig {
                                 "/auth/login")
                         .permitAll()
 
+                        // Admin only: listing review and host verification review
+                        .requestMatchers(
+                                "/api/v1/admin/**",
+                                "/admin/**")
+                        .hasRole("ADMIN")
+
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(
