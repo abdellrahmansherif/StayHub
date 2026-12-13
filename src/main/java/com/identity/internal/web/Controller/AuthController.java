@@ -3,6 +3,7 @@ package com.identity.internal.web.Controller;
 
 import com.identity.internal.application.AuthService;
 import com.identity.internal.web.dto.LoginRequest;
+import com.identity.internal.web.dto.RefreshTokenRequest;
 import com.identity.internal.web.dto.RegisterRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,10 +34,10 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(@Valid @RequestBody RegisterRequest request){
+    public ResponseEntity<?> refresh(@Valid @RequestBody RefreshTokenRequest request){
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(service.register(request));
+                .body(service.refreshToken(request));
     }
 
 }
